@@ -155,6 +155,15 @@ The useCallback function only re-executes when one of its dependencies changes v
 
 This allows us to isolate resource intensive functions so that they will not automatically run on every render.
 
+
+Explanation:
+Every time a React component re-renders, any normal function written inside it (const handleClick = () => { ... }) is created from scratch with a brand-new memory address.
+
+• Without useCallback: Even if the function's code didn't change, its memory address changed (oldFunc !== newFunc). If you pass that function as a prop to a child component wrapped in React.memo, the child thinks it received a brand-new prop and re-renders unnecessarily.
+
+• With useCallback: React stores the exact same function instance in memory across renders (oldFunc === newFunc). The child component sees the exact same memory pointer and skips re-rendering until a dependency in useCallback's array changes.
+
+
 ---
 
 ### useContext:
