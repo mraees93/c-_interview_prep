@@ -134,6 +134,13 @@ To improve performance it only runs when one of its dependencies update and it c
 
 useMemo returns a memoized value.
 
+Explanation:
+When you type "comedy", useMemo filters the array and stores that exact filtered comedy list in memory.
+
+• If another state changes (e.g., you toggle a dark-mode button, open a modal, or click an unrelated counter), the component re-renders, sees that data, genreSearchTerm ("comedy"), and currentSort haven't changed, and immediately hands back that stored comedy array from memory without looping through the movies again.
+• If genreSearchTerm changes (e.g., you type "action"), or data / currentSort changes, useMemo discards the old comedy list, runs the filter/sort again, and overwrites memory with the new action results.
+
+(Note: useMemo only stores the single most recent result—it does not keep a history of past searches, so typing "comedy" -> "action" -> "comedy" will recalculate "comedy" again).
 
 
 ### useCallback:
