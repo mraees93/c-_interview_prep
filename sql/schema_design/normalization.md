@@ -66,6 +66,10 @@ When you normalize, you look at those non-key attributes and ask: "Does this col
 -- Products (ProductID, ProductName, Price)
 ```
 
+* **Q: `ProjectAssignments (EmployeeID, ProjectID, EmployeeName, HoursWorked)` has composite PK `(EmployeeID, ProjectID)`. Which normal form does it violate, and how do you fix it?**
+  * **A:** It violates **2NF (Second Normal Form)** due to a partial dependency—`EmployeeName` depends only on `EmployeeID` rather than the entire composite key. Fix it by splitting into `Employees (EmployeeID [PK], EmployeeName)` and `ProjectAssignments (EmployeeID [PK, FK], ProjectID [PK, FK], HoursWorked)` because `HoursWorked` depends on the entire composite key `EmployeeID` and `ProjectID`.
+
+
 #### ✅ Step 3: Applying 3NF (Final Normalized Schema — Remove Transitive Dependencies)
 * On `Orders`, `CustomerName` and `CustomerCity` depend on `CustomerID` (not `OrderID`), so move them to `Customers`.
 ```sql
@@ -74,6 +78,10 @@ When you normalize, you look at those non-key attributes and ask: "Does this col
 -- Products (ProductID, ProductName, Price)
 -- OrderItems (OrderID, ProductID, Quantity)
 ```
+
+* **Q: `Lawyers (LawyerID, FullName, DeptID, DeptName, Region)` has PK `LawyerID`. Which normal form does it violate, and how do you fix it?**
+  * **A:** It violates **3NF (Third Normal Form)** due to a transitive dependency—`DeptName` and `Region` depend on `DeptID` (a non-key attribute) rather than directly on the primary key `LawyerID`. Fix it by splitting into `Departments (DeptID [PK], DeptName, Region)` and `Lawyers (LawyerID [PK], FullName, DeptID [FK])`.
+
 
 ---
 
