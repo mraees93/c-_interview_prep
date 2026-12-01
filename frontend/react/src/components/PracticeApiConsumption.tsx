@@ -16,6 +16,7 @@ export default function Practice() {
     const [data, setData] = useState<CommentLog[]>([]);
     const [sortDirection, setSortDirection] = useState<"ASC" | "DESC">("ASC");
     const [searchTerm, setSearchTerm] = useState<string>('');
+    const [debouncedSearchTerm, setDebouncedSearchTerm] = useState<string>('');
 
 
     useEffect(() => {
@@ -51,8 +52,16 @@ export default function Practice() {
 
     const toggleSort = () => setSortDirection(prev => prev === "ASC" ? "DESC" : "ASC"); 
 
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearchTerm(searchTerm);
+        }, 300);
+
+        return () => clearTimeout(timer)
+    }, [searchTerm])
+
     const processedComments = useMemo<CommentLog[]>(() => {
-        const search = searchTerm.toLowerCase().trim();
+        const search = debouncedSearchTerm.toLowerCase().trim();
         const isAsc = sortDirection === "ASC";
 
         let result = [...data];
@@ -65,7 +74,7 @@ export default function Practice() {
         }
 
         return result.sort((a, b) => isAsc ? a.id - b.id : b.id - a.id);
-    }, [data, sortDirection, searchTerm]);
+    }, [data, sortDirection, debouncedSearchTerm]);
 
     const handleSearch = (event: changeEvent<HTMLInputElement>) => {
         setSearchTerm(event.target.value);
