@@ -28,6 +28,7 @@ export default function PostData () {
       <label>Enter your name:
         <input
           type="text" 
+          required
           value={name}
           onChange={handleNameChange}
         />
@@ -37,6 +38,7 @@ export default function PostData () {
       <label>Enter your email:
         <input
           type="email" 
+          required
           value={email}
           onChange={handleEmailChange}
         />
@@ -46,6 +48,7 @@ export default function PostData () {
       <label>Enter your number:
         <input
           type="number" 
+          required
           value={number}
           onChange={handleNumberChange}
         />
