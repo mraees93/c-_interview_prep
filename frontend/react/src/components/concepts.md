@@ -6,6 +6,12 @@ It allows devs to write HTML-like syntax in JS or TS files.
 
 ---
 
+What is mount and re-render?
+
+"render" is when React calls your component function to calculate what the UI should look like—both on initial load (mount) and whenever state or props update (re-render)
+
+---
+
 Why use a functional component? And what's a hook?
 
 Simplicity. Readability. Modern code practices especially with the use of hooks.
@@ -178,3 +184,8 @@ The useRef Hook allows you to persist values between renders.
 It can be used to store a mutable value that does not cause a re-render when updated.
 
 It can be used to access a DOM element directly.
+
+### Q17: What is the difference between `useRef` and `useState` when tracking component data?
+**A:** Both `useState` and `useRef` persist data across component re-renders (unlike a standard `let` variable inside the component body, which resets on every render), but they differ in **re-rendering** and **timing**:
+* **Re-rendering:** Updating `useState` triggers a UI re-render; mutating `ref.current` does **not** trigger a re-render.
+* **Timing:** `useRef` updates **synchronously**—changing `ref.current = newValue` updates the value immediately on the very next line of code. `useState` updates **asynchronously**—calling `setState` schedules an update for the next render cycle, so the current event handler still sees the old render's snapshot.
