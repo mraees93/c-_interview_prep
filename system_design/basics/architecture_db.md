@@ -33,33 +33,88 @@ INNER JOIN dbo.Users u ON i.UserId = u.UserId;
 
 ---
 
-### 2. Modular Monolith (The Service Window Pattern)
-In a modular monolith, the billing module code **cannot** see the `identity` tables. It must cleanly request data through an in-memory C# communication contract (the service window).
+### 2. Modular Monolith (The Facade / Service Window Pattern)
+In a modular monolith, the `Billing` module **cannot** directly query `identity` tables or instantiate `Identity` classes. It must request data through an in-memory `public` interface contract (the Service Window), while all domain entities and repositories stay locked behind `internal` boundaries.
 
-#### 🛡️ The Database Layout:
-The tables are split into rigid, walled territories within the same database engine:
-*   `identity.Users`
-*   `billing.Invoices`
+#### 🛡️ The Database Layout (Schema Isolation):
+Tables live inside the same database engine, but are strictly walled off into separate schemas:
+*   `identity.Users` *(Owned exclusively by the Identity module)*
+*   `billing.Invoices` *(Owned exclusively by the Billing module)*
 
-#### 🔌 The C# Service Window Contract (Public Interface):
+---
+
+#### 1️⃣ The Public Contract (Shared Facade Assembly)
+*Visible to all modules. Contains only the interface contract and safe, read-only DTOs.*
 ```csharp
 namespace LexisNexisWorkspace.Modules.Identity.Public;
 
+// Immutable DTO: Exposes only safe contact fields (hides PasswordHash & internal flags)
+public record UserContactDetailsDto(Guid UserId, string FullName, string EmailAddress);
+
 public interface IIdentityModuleServiceWindow
 {
-    // The billing module is only allowed to get data through this contract
-    Task<UserContactDetailsDto> GetContactDetailsAsync(Guid userId);
+    // The single front door (Facade) for other modules to request Identity data
+    Task<UserContactDetailsDto?> GetContactDetailsAsync(Guid userId);
 }
 ```
 
-#### ⚙️ The Safe Modular Implementation:
+---
+
+#### 2️⃣ The Provider Implementation (Identity Engine Assembly)
+*Locked as `internal` so external modules cannot bypass the interface or touch `identity.Users`.*
 ```csharp
+using LexisNexisWorkspace.Modules.Identity.Public;
+
+namespace LexisNexisWorkspace.Modules.Identity.Engine;
+
+// 🔒 'internal' enforces strict encapsulation—Billing cannot reference or 'new' this class
+internal class IdentityModuleServiceWindow : IIdentityModuleServiceWindow
+{
+    private readonly IUserRepository _userRepository;
+    private readonly ILogger _logger;
+
+    public IdentityModuleServiceWindow(
+        IUserRepository userRepository, 
+        ILogger logger)
+    {
+        _userRepository = userRepository;
+        _logger = logger;
+    }
+
+    public async Task<UserContactDetailsDto?> GetContactDetailsAsync(Guid userId)
+    {
+        // 1. Query Identity's private schema via its internal repository
+        var userEntity = await _userRepository.GetByIdAsync(userId);
+
+        if (userEntity is null)
+        {
+            _logger.LogWarning("User {UserId} not found during cross-module lookup.", userId);
+            return null;
+        }
+
+        // 2. Map private entity to safe public DTO before crossing the module boundary
+        return new UserContactDetailsDto(
+            userEntity.Id, 
+            \$"{userEntity.FirstName} {userEntity.LastName}", 
+            userEntity.EmailAddress
+        );
+    }
+}
+```
+
+---
+
+#### 3️⃣ The Consumer (Billing Engine Assembly)
+*Depends only on `Identity.Public`—completely decoupled from Identity's internal machinery.*
+```csharp
+using LexisNexisWorkspace.Modules.Identity.Public;
+
 namespace LexisNexisWorkspace.Modules.Billing.Engine;
 
 public class BillingProcessor
 {
     private readonly IBillingRepository _billingRepository;
-    private readonly IIdentityModuleServiceWindow _identityServiceWindow; // The Service Window
+    private readonly IIdentityModuleServiceWindow _identityServiceWindow; // Injected Facade
 
     public BillingProcessor(
         IBillingRepository billingRepository, 
@@ -71,11 +126,13 @@ public class BillingProcessor
 
     public async Task ProcessInvoiceAsync(Guid invoiceId)
     {
-        // 1. Fetch invoice data cleanly from its own isolated billing schema table
+        // 1. Fetch invoice from Billing's own isolated schema table
         var invoice = await _billingRepository.GetByIdAsync(invoiceId);
+        if (invoice is null) return;
 
-        // 2. Step up to the service window to request identity details safely
+        // 2. Step up to the Service Window to request client details safely
         var clientDetails = await _identityServiceWindow.GetContactDetailsAsync(invoice.UserId);
+        if (clientDetails is null) return;
 
         // 3. Execute billing notification logic safely
         SendInvoiceEmail(clientDetails.EmailAddress, invoice.Amount);
