@@ -166,6 +166,34 @@ To keep a mutable singleton thread-safe, we can use any of the 5 thread-safety t
 *   **The Disaster:** Injecting a short-lived service (like a Scoped Entity Framework Core `DbContext`) straight into the constructor of a long-lived Singleton service. Because your Singleton never dies for the entire lifecycle of the application process, it holds that `DbContext` instance hostage on the Heap forever, leaking database sockets and triggering an eventually fatal **Connection Pool Starvation** crash.
 *   **The Fix:** Never mix lifecycles via constructor injection. If a Singleton service absolutely must query the database runtime, inject an **`IServiceScopeFactory`** instead, allowing the code block to open a transient, micro-scoped boundary that disposes of the connection immediately upon method completion.
 
+```csharp
+// Registered as a Singleton on the Main Switchboard (Program.cs)
+public class LegalConfigurationCache : ILegalConfigurationCache
+{
+    // Injecting IServiceScopeFactory instead of LegalDbContext avoids the Captive Dependency trap
+    private readonly IServiceScopeFactory _scopeFactory;
+
+    public LegalConfigurationCache(IServiceScopeFactory scopeFactory)
+    {
+        _scopeFactory = scopeFactory;
+    }
+
+    public async Task<string?> GetLiveMetadataAsync(string key)
+    {
+        // 1. Open a temporary, isolated workspace fence (IServiceScope) for this single execution
+        using var scope = _scopeFactory.CreateScope();
+
+        // 2. Safely resolve a fresh, short-lived Scoped DbContext inside this temporary boundary
+        var context = scope.ServiceProvider.GetRequiredService<LegalDbContext>();
+
+        // 3. Query the database asynchronously without blocking threads or sharing DbContext across requests
+        var setting = await context.Settings.FindAsync(key);
+        return setting?.Value;
+
+    } // 👈 4. Exiting the 'using' block triggers scope.Dispose(), immediately closing the DbContext & returning the SQL socket to the pool!
+}
+```
+
 ### ❓ Q: When does a Captive Dependency cause Connection Pool Starvation?
 * **Connection Pool Starvation (The Direct Hit):** Happens when a Singleton traps a `DbContext` or database service forever, preventing the DI container from calling `.Dispose()`—leaving database sockets dangling open or corrupted under concurrent traffic until all 100 loading docks run dry.
 
@@ -176,25 +204,7 @@ To keep a mutable singleton thread-safe, we can use any of the 5 thread-safety t
 1. **Background Tasks & Daemons (`IHostedService`):** Long-running background infrastructure threads are Singletons. To communicate with short-lived database boundaries (`DbContext`) without causing thread contention or memory exhaustion, they must generate an isolated runtime scope per processing tick block.
 2. **Message Queue Listeners (Event Processing Tiers):** Asynchronous brokers (RabbitMQ/Kafka listeners) maintain continuous connection loops as Singletons. When a message payload drops, the handler requires a fresh, atomic sandbox boundary to safely instantiate Transient processors or Scoped state managers per message context.
 
-```csharp
-public class LegalConfigurationCache : ILegalConfigurationCache
-{
-    private readonly IServiceScopeFactory _scopeFactory;
-
-    public LegalConfigurationCache(IServiceScopeFactory scopeFactory)
-    {
-        _scopeFactory = scopeFactory;
-    }
-
-    public async Task<string> GetLiveMetadataAsync(string key)
-    {
-        // Creates a localized, micro-scoped runtime boundary that exits and cleans up safely
-        using var scope = _scopeFactory.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<LegalDbContext>();
-        return await context.Settings.FindAsync(key);
-    }
-}
-```
+---
 
 ### 💥 Trap 3: The Same-Class Multiple Registration Duplication
 *   **The Question:** *"Can you register multiple singletons of the exact same class inside the DI container?"*
