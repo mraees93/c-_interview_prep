@@ -70,6 +70,16 @@ In OrderItems, OrderID (serves 2 roles) its a Foreign Key pointing back to Order
 -- Products (ProductID, ProductName, Price)
 ```
 
+**Strictly for 2NF normalization:** You only move columns that already existed in the unnormalized table (ProductName and Price) into Products. Because Quantity in OrderItems represents the order line-item quantity, it depends on both (OrderID, ProductID) together—so it stays in OrderItems.
+
+**In a real production schema:** Adding StockQuantity to Products is completely valid and common—just name them distinctly (StockQuantity on Products vs. OrderQuantity or Quantity on OrderItems) so there is no ambiguity during a panel walkthrough.
+
+```sql
+-- Orders (OrderID [PK], OrderDate, CustomerID, CustomerName, CustomerCity)
+-- OrderItems (OrderID [PK, FK], ProductID [PK, FK], OrderQuantity)
+-- Products (ProductID [PK], ProductName, Price, StockQuantity)
+```
+
 * **Q: `ProjectAssignments (EmployeeID, ProjectID, EmployeeName, HoursWorked)` has composite PK `(EmployeeID, ProjectID)`. Which normal form does it violate, and how do you fix it?**
   * **A:** It violates **2NF (Second Normal Form)** due to a partial dependency—`EmployeeName` depends only on `EmployeeID` rather than the entire composite key. Fix it by splitting into `Employees (EmployeeID [PK], EmployeeName)` and `ProjectAssignments (EmployeeID [PK, FK], ProjectID [PK, FK], HoursWorked)` because `HoursWorked` depends on the entire composite key `EmployeeID` and `ProjectID`.
 
