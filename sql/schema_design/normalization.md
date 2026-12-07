@@ -58,6 +58,10 @@ When you normalize, you look at those non-key attributes and ask: "Does this col
 -- OrderItems (OrderID, ProductID, ProductName, Price, Quantity)
 ```
 
+In OrderItems, OrderID (serves 2 roles) its a Foreign Key pointing back to Orders(OrderID), and it is half of the Composite Primary Key (OrderID, ProductID).
+
+---
+
 #### Step 2: Applying 2NF (Remove Partial Dependencies)
 * On `OrderItems`, `ProductName` and `Price` depend only on `ProductID` (not the full composite key `OrderID + ProductID`), so move them to `Products`.
 ```sql
