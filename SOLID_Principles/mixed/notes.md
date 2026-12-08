@@ -4,9 +4,9 @@ prac_9, 11, 14, 17, 20, 23* - abstract class solutions with only OCP, LSP, DIP v
 
 prac_19 onwards - LSP subtle behavioral violations
 
-prac 5, 12, 15, 18, 21 - LSP, ISP, SRP violations
+prac 5, 12, 15, 18, 21, 24 - LSP, ISP, SRP violations
 
-prac_23 still needs minor refactors
+prac_23, still needs minor refactors. 24 needs engine
 
 prac_15 BillingEngine should be refactored like prac_18 DocumentVerificationEngine
 
