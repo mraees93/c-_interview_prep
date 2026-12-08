@@ -103,8 +103,10 @@ The Frontend-Gateway needs to fetch the raw ticket details from the Ticket-Servi
 [React UI] <──(Returns JSON Data)────── [API Gateway] <──(Binary Response)──────┘
 
 
-* **Asynchronous (RabbitMQ):** Use for **everything else** where the task can happen out-of-band (e.g., generating a legal PDF, sending notifications, or syncing an analytics database) [dataford]. This ensures loose coupling, insulates against service downtime, and protects application memory [dataford].
-**Rule:** Use this when a service wants to announce that something happened, but doesn't care when or how other services react to it. It is a "Publish/Subscribe" model.
+* **Asynchronous (RabbitMQ + MassTransit):** Use for **everything else** where the task can happen out-of-band (e.g., generating a legal PDF, sending notifications, or syncing an analytics database). **MassTransit** acts as the .NET abstraction layer over **RabbitMQ**, handling serialization, automatic retries, and dead-letter routing for both messaging patterns:
+  * **Rule 1 — Point-to-Point Commands (`MassTransit.Send` ➔ RabbitMQ Queue):** Use when offloading a specific, heavy job to one dedicated worker pool (e.g., *"Generate this PDF"*).
+  * **Rule 2 — Publish/Subscribe Events (`MassTransit.Publish` ➔ RabbitMQ Exchange):** Use when a service announces that something already happened and doesn't care who reacts (e.g., *"PDF was generated"* — allowing the UI Notification Service, Audit Ledger, and Elasticsearch Indexer to react independently).
+
 
 The Ingestion-Service saves the raw ticket. It then needs to trigger the AI Triage process and notify managers. Instead of calling those services over HTTP and waiting for a slow LLM to respond, it drops a message into a queue and finishes immediately.
 
