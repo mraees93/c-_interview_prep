@@ -189,3 +189,25 @@ It can be used to access a DOM element directly.
 **A:** Both `useState` and `useRef` persist data across component re-renders (unlike a standard `let` variable inside the component body, which resets on every render), but they differ in **re-rendering** and **timing**:
 * **Re-rendering:** Updating `useState` triggers a UI re-render; mutating `ref.current` does **not** trigger a re-render.
 * **Timing:** `useRef` updates **synchronously**—changing `ref.current = newValue` updates the value immediately on the very next line of code. `useState` updates **asynchronously**—calling `setState` schedules an update for the next render cycle, so the current event handler still sees the old render's snapshot.
+
+---
+
+
+### Why AbortController Matters in Production?
+
+• Prevents Race Conditions: Guarantees a slow response from an older search query or page click never arrives late and overwrites newer data on screen.
+• Prevents Memory Leaks & Extra Bandwidth: Stops the browser from parsing huge JSON payloads for components the user has already navigated away from.
+
+
+Raw useEffect (Intermediates / Live-Coding Interviews)
+
+• Best Practice: Always use AbortController + signal: controller.signal for GET requests inside useEffect.
+• Why: It is built natively into all modern browsers (zero extra dependencies) and proves to interviewers you know how to prevent race conditions and memory leaks.
+
+*Note:* Libraries like TanStack Query (React Query) or RTK Query handle AbortController signals, caching, retries, and deduplication automatically under the hood.
+
+
+When You Might Skip AbortController?
+
+• Mutations (POST / PUT / DELETE): You generally do not abort a form submission or payment request just because a user navigated away, as the backend may have already started processing the transaction.
+• Simple Boolean Flag (let ignore = false): If you only care about ignoring stale UI updates and don't care about saving network bandwidth, a simple boolean cleanup flag inside useEffect achieves the same race-condition safety with slightly less try/catch boilerplate.
