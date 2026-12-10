@@ -41,4 +41,49 @@ export default function MoviesForScale() {
 
         return () => clearTimeout(timer);
     }, [searchQuery]);
+
+
+    // Server-Side Fetch Effect: Fires whenever page, pageSize, or debouncedQuery changes
+    useEffect(() => {
+        // AbortController prevents race conditions if user clicks next page rapidly
+        const controller = new AbortController();
+
+        const fetchPaginatedMovies = async () => {
+            try {
+                setIsLoading(true);
+                setError(null);
+
+                // Safely construct query params: /api/v1/movies?page=1&size=20&search=matrix
+                const params = new URLSearchParams({
+                    page: String(page),
+                    size: String(pageSize),
+                    ...(debouncedQuery.trim() && { search: debouncedQuery.trim() })
+                });
+
+                const response = await fetch(`/api/v1/movies?${params.toString()}`, { signal:  controller.signal });
+
+                if(!response.ok) {
+                    throw new Error(`Server responded with status: ${response.status}`);
+                }
+
+                const data: PaginatedResponse<MovieDTO> = await response.json();
+                setMovies(data.content);
+                setTotalElements(data.totalElements);
+                setTotalPages(data.totalPages);
+
+            } catch (err: unknown) {
+                // Ignore abort errors caused by intentional request cancellation
+                if(err instanceof DOMException && err.name === "AbortError") return;
+
+                setError(err instanceof Error ? err.message : "Failed to load movies.");
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchPaginatedMovies();
+
+        // Cleanup cancels the in-flight HTTP request on unmount or dependency change
+        return () => controller.abort();
+    }, [page, pageSize, debouncedQuery])
 }
