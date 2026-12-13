@@ -45,7 +45,30 @@ Instead of organizing folders by technical type (Controllers, Services, Models),
            ├── 📁 Controllers/  (TicketController, AiConfigController)
            └── 📄 Program.cs    (The only place where everything is wired together)
 
+### 🧅 Onion Architecture Interview Q&A
 
+**Q1: What is the #1 core rule of Onion Architecture?**
+**A:** **The Dependency Rule.** All source code dependencies must strictly point **inward**. Outer layers (UI, Infrastructure) can depend on inner layers (Application, Domain), never the other way around.
+
+**Q2: What is the difference between the Domain layer and the Application layer?**
+**A:** The **Domain layer** holds pure enterprise business rules, entities, and value objects with zero external NuGet dependencies. The **Application layer** orchestrates specific use cases (commands, queries, DTOs) and defines interfaces for external resources.
+
+**Q3: How does the Application layer query the database if it cannot reference the Infrastructure layer?**
+**A:** Through the **Dependency Inversion Principle (DIP)**. The inner Application layer defines the repository interface (e.g., `IContractRepository`), and the outer Infrastructure layer implements it using EF Core. Dependency Injection wires them together at runtime.
+
+**Q4: Where does Entity Framework Core (`DbContext`) live, and why?**
+**A:** Strictly in the **Infrastructure layer**. Keeping `DbContext` and ORM attributes out of the Domain prevents database schemas from polluting core business logic and makes unit testing fast without needing a real database.
+
+**Q5: How do you stop teammates from accidentally breaking the layer boundaries?**
+**A:** Two ways: **Project Reference Restrictions** (the compiler physically prevents inner `.csproj` files from referencing outer projects) and automated **Architecture Unit Tests** (using a library like `NetArchTest` in CI/CD).
+
+**Q6: What is the main trade-off or downside of Onion Architecture?**
+**A:** **Boilerplate and mapping overhead.** Maintaining separate Domain entities, Application DTOs, and Infrastructure persistence models adds extra code—making it overkill for simple CRUD applications.
+
+**Q7: How does Onion Architecture help if we later extract a module into a microservice?**
+**A:** Because all external plumbing (EF Core, MassTransit, HTTP clients) is isolated in the outer Infrastructure ring, your core business logic remains untouched. You only swap out the outer infrastructure adapters when moving to a standalone service.
+
+---
 
 If the LLM project were a modular monolith...
 
