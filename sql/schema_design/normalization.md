@@ -186,6 +186,11 @@ CREATE TABLE JudgeStatuteCitations (
 );
 ```
 
+* **Composite PK Ordering on Junction Tables:**
+  * **Leading Column = Most Queried:** Put the most frequently filtered/joined column first (e.g., `(JudgeId, StatuteId)` for `WHERE JudgeId = ?`).
+  * **Reverse Lookup = Secondary Index:** Add a non-clustered index on the second column (`StatuteId`); it automatically includes the clustered key (`JudgeId`) as its pointer, acting as a free covering index.
+  * **High-Write Tie-Breaker:** If both directions are queried equally, lead with the most sequential column (or use a surrogate `IDENTITY` PK) to prevent B-Tree page splits.
+
 ---
 
 ### 🚀 When to Use Denormalization
