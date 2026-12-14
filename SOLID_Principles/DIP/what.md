@@ -2,6 +2,8 @@ High level classes shouldnt depend on low level classes. They should depend on a
 
 Abstractions are abstract classes and interfaces.
 
+DIP applies to Services, not Data: Use Dependency Injection (interfaces) for classes that do external work (repositories, API clients, loggers), and freely use new for classes that hold data (Entities, DTOs, Records, Lists).
+
 Dependency inversion is the strategy of depending on abstract classes and interfaces rather than concrete classes. 
 
 newing up a concrete child class inside a parent class’s fields or constructor is the absolute textbook violation of the Dependency Inversion Principle
