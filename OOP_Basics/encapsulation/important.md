@@ -44,27 +44,33 @@ Encapsulation is not merely data hiding via `private` fields and public properti
 
 ---
 
-When a class is marked `internal`, it is completely invisible to external assemblies (separate projects). An external class cannot instantiate or reference it directly. To allow external access while keeping the internal machinery hidden, you must use **Contract Abstraction (Interfaces)**.
+When a class is marked `internal`, it is completely invisible to external assemblies (separate projects). An external class cannot instantiate or reference it directly. To allow external access while keeping the internal machinery hidden, you must use **Contract Abstraction (Interfaces)** wired together via a **Composition Root Extension Method**.
 
 ### The Component Layout
 
 ```text
  📦 PROJECT A (Core Engine Assembly)
  │
- ├── public interface IService  <─── Public Contract (Visible to everyone)
+ ├── public interface IService          <─── Public Contract (Visible to everyone)
  │     └── void Execute();
  │
- └── internal class Worker : IService <── Hidden Machinery (Private to Project A)
-       └── public void Execute() { /* Raw complex logic */ }
+ ├── internal class Worker : IService   <─── Hidden Machinery (Private to Project A)
+ │     └── public void Execute() { /* Raw complex logic */ }
+ │
+ └── public static class EngineExtensions <─── Public Switchboard Plug
+       └── AddCoreEngine() { services.AddScoped<IService, Worker>(); }
 
- ──────────────────────────────────────────────────────────────
+ ──────────────────────────────────────────────────────────────────────────
 
  📦 PROJECT B (External Web App Assembly)
  │
+ ├── Program.cs (Composition Root)
+ │     └── Calls builder.Services.AddCoreEngine() at startup
+ │
  └── class Client
        └── Uses IService.Execute() 
-           (Class B thinks it's talking to the interface, 
-            but behind the scenes, Worker is doing the heavy lifting!)
+           (Project B only sees the public contract, 
+            while Worker does the heavy lifting behind the scenes!)
 ```
 
 ---
