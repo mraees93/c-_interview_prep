@@ -146,8 +146,42 @@ public class CasesController : ControllerBase
 }
 ```
 
-### ❓ Panel Defense: "If it's internal, how does the container inject it?"
-> "We use the **Composition Root Pattern**. The Data assembly exposes a public service registration extension method. Because that initialization method lives **inside the same assembly house** as the internal class, it has full clearance to instantiate `SqlCaseRepository` on the heap and bind it to the public `ICaseRepository` service collection. The external API layer never discovers the underlying class metadata."
+### ❓ Panel Defense: "If `SqlCaseRepository` is `internal`, how does `Program.cs` inject it?"
+
+> *"We use the **Composition Root Pattern** paired with a public **Service Registration Extension Method**. Because `Program.cs` (the Composition Root in the API assembly) cannot directly see `internal` classes inside the Infrastructure assembly, the Infrastructure assembly exposes a single `public static` extension method (`AddCasesInfrastructure()`). Because that method lives **inside the exact same assembly** as `SqlCaseRepository`, it has full clearance to bind the `internal` class to the `public` `ICaseRepository` interface on the DI container."*
+
+#### 1️⃣ Inside the Private Assembly (`LexisNexisWorkspace.Modules.Cases.Infrastructure`)
+*Lives inside the same house as `SqlCaseRepository`, so it has full permission to see and wire it up.*
+```csharp
+using Microsoft.Extensions.DependencyInjection;
+using LexisNexisWorkspace.Modules.Cases.Domain;
+
+namespace LexisNexisWorkspace.Modules.Cases.Infrastructure;
+
+// 🔌 THE PUBLIC SWITCHBOARD PLUG: The ONLY public class in the Infrastructure assembly
+public static class CasesInfrastructureExtensions
+{
+    public static IServiceCollection AddCasesInfrastructure(this IServiceCollection services)
+    {
+        // Legal! Both this method and SqlCaseRepository live in the same assembly
+        services.AddScoped<ICaseRepository, SqlCaseRepository>();
+        return services;
+    }
+}
+```
+
+#### 2️⃣ Inside the External API (`Program.cs` — The Composition Root)
+*The API project simply plugs in the module at startup without ever knowing `SqlCaseRepository` exists.*
+```csharp
+using LexisNexisWorkspace.Modules.Cases.Infrastructure;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ✅ Wires up all internal repositories cleanly at the Composition Root
+builder.Services.AddCasesInfrastructure(); 
+
+var app = builder.Build();
+```
 
 ---
 
