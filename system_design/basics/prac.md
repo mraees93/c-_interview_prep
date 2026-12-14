@@ -25,25 +25,25 @@ If this single-module monolith were to be refactored from the above LAYERED arch
 Instead of organizing folders by technical type (Controllers, Services, Models), you would split your .NET backend into distinct C# projects (or strictly isolated folders) representing concentric circles.
 
 📁 repo-root/
- ├── 📁 react-ui/
- └── 📁 dotnet-api/  (The Backend Solution)
+ ├── 📁 react-ui/                (Frontend SPA: Consumes WebAPI endpoints via clean DTOs)
+ └── 📁 dotnet-api/              (The Backend Solution)
       │
-      ├── 📁 1.Domain/
-      │    │── 📁 Entities/     (TriageTicket, AiClassification)
-      │    │── 📁 ValueObjects/ (PromptTemplate, TicketPriority)
-      │    └── 📁 Interfaces/   (ITicketRepository, ILlmService)
+      ├── 📁 1.Domain/           <── THE INNER CORE (Zero external dependencies; pure C# business rules)
+      │    │── 📁 Entities/      (Core business models with identity & domain validation: TriageTicket, AiClassification)
+      │    │── 📁 ValueObjects/  (Immutable, self-validating types with no ID: PromptTemplate, TicketPriority)
+      │    └── 📁 Interfaces/    (The Gate Intercoms: Public contracts defining *what* data/AI is needed, not *how*)
       │
-      ├── 📁 2.Application/
-      │    │── 📁 UseCases/     (TriageIncomingTicketCommand, GetOpenTicketsQuery)
-      │    └── 📁 Dtos/         (TicketSummaryDto, ClassificationResultDto)
+      ├── 📁 2.Application/      <── THE ORCHESTRATOR (Depends ONLY on 1.Domain; never knows Postgres or OpenAI exist)
+      │    │── 📁 UseCases/      (Application workflows & business logic: TriageIncomingTicketCommand, GetOpenTicketsQuery)
+      │    └── 📁 Dtos/          (Safe, flat data contracts sent across boundaries: TicketSummaryDto, ClassificationResultDto)
       │
-      ├── 📁 3.Infrastructure/
-      │    │── 📁 Persistence/  (PostgresDbContext, TicketRepository implementation)
-      │    └── 📁 ExternalApis/ (OpenAiLlmService implementation, HttpClient factory)
+      ├── 📁 3.Infrastructure/   <── THE OUTER MACHINERY (Depends on 1.Domain & 2.Application; implementations locked as 'internal')
+      │    │── 📁 Persistence/   (Database plumbing: PostgresDbContext, internal TicketRepository implementing ITicketRepository)
+      │    └── 📁 ExternalApis/  (3rd-party integrations: internal OpenAiLlmService implementing ILlmService, IHttpClientFactory)
       │
-      └── 📁 4.WebAPI/ (The Presentation/Host layer)
-           ├── 📁 Controllers/  (TicketController, AiConfigController)
-           └── 📄 Program.cs    (The only place where everything is wired together)
+      └── 📁 4.WebAPI/           <── THE ENTRY POINT & COMPOSITION ROOT (Depends on Application & Infrastructure)
+           ├── 📁 Controllers/   (Thin HTTP endpoints: Validates requests, calls UseCases, maps results to HTTP Status Codes)
+           └── 📄 Program.cs     (The Composition Root: The ONLY place where concrete Infrastructure is wired to Domain Interfaces)
 
 ### 🧅 Onion Architecture Interview Q&A
 
