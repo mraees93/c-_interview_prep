@@ -6,7 +6,7 @@ prac_19 onwards - LSP subtle behavioral violations
 
 prac 5, 12, 15, 18, 21, 24 - LSP, ISP, SRP violations
 
-prac_23, still needs minor refactors. 24 needs engine, 25 needs refactor
+prac_23, still needs minor refactors. 25 needs refactor
 
 prac_15 BillingEngine should be refactored like prac_18 DocumentVerificationEngine
 
