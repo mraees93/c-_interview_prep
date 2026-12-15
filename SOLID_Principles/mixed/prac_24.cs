@@ -9,6 +9,7 @@ public class CitationEntry
     public string StatuteSummary { get; set; } = string.Empty;
 }
 
+// ISP + SRP VIOLATION: interface too fat + doesnt have a single responsibilty
 public interface ICitationCacheSync
 {
     Task UpsertCitationAsync(CitationEntry entry);
@@ -52,6 +53,7 @@ public class ImmutableStatuteReplicaSync : ICitationCacheSync
         if (!CachedCodes.Contains(entry.CitationCode)) CachedCodes.Add(entry.CitationCode);
     }
 
+    // LSP VIOLATION: Changes the behavior of what the parent promised (When ICitationCacheSync defines InvalidateCitationAsync, it establishes a behavioral contract that the entry will actually be removed from the cache)
     public async Task InvalidateCitationAsync(CitationEntry entry)
     {
         await Task.CompletedTask;
