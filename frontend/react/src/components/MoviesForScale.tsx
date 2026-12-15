@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 
 
 interface MovieDTO {
@@ -85,5 +85,69 @@ export default function MoviesForScale() {
 
         // Cleanup cancels the in-flight HTTP request on unmount or dependency change
         return () => controller.abort();
-    }, [page, pageSize, debouncedQuery])
+    }, [page, pageSize, debouncedQuery]);
+
+    const handleSearchChange = (e: ChangeEvent<HTMLInputElement>) => {
+        setSearchQuery(e.target.value);
+    };
+
+    const handlePageSizeChange = (e: ChangeEvent<HTMLSelectElement>) => {
+        setPageSize(Number(e.target.value));
+        setPage(1); // reset to page 1 when changing page size
+    }
+
+    return (
+        <div>
+            <h2>Enterprise Movie Catalog ({totalElements.toLocaleString()} Records)</h2>
+
+            {/* Filter & Page Size Controls */}
+            <div style={{ display: "flex", gap: "1rem", marginBottom: "1rem" }}>
+                <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={handleSearchChange}
+                    placeholder="Search 500,000 movies..."
+                />
+
+                <select value={pageSize} onChange={handlePageSizeChange}>
+                    <option value={10}>10 per page</option>
+                    <option value={20}>20 per page</option>
+                    <option value={50}>50 per page</option>
+                </select>
+            </div>
+
+            {/* Mutually Exclusive UI States */}
+            {isLoading && <p>Querying database...</p>}
+            {error && <p style={{ color: "red" }}>{error}</p>}
+
+            {!isLoading && !error && (
+                <>
+                    {movies.length === 0 ? (
+                        <p>No movies matched your search.</p>
+                    ) : (
+                        <ul>
+                            {movies.map((movie) => (
+                                <li key={movie.id}>
+                                    <strong>{movie.title}</strong> ({movie.releaseYear}) — ⭐ {movie.rating}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </>
+            )}
+
+            {/* Server-Side Pagination Controls */}
+            <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', marginTop: '1rem' }}>
+                <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                Previous
+                </button>
+                <span>
+                Page <strong>{page}</strong> of <strong>{totalPages}</strong>
+                </span>
+                <button disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+                Next
+                </button>
+            </div>
+        </div>
+    )
 }
