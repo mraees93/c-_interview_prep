@@ -138,7 +138,7 @@ IoC stands for Inversion of Control. It is the core architectural principle behi
 
 * **1. Sync-Over-Async Deadlock (Thread Pool Starvation):** Mixing synchronous blocking calls (like `.Result` or `.Wait()`) with asynchronous tasks. The request thread freezes waiting for the task to finish, while the finished task gets stuck waiting for a free Thread Pool worker to resume—exhausting the entire backroom crew under high traffic.
 * **2. Classic Mutex Deadlock (Nested Locks):** A circular standoff between two threads. Chef A locks the **Stove** and waits for the **Cutting Board**, while Chef B locks the **Cutting Board** and waits for the **Stove**. Neither lets go, freezing both execution tracks permanently.
-
+*TOD0: Example*
 
 7.2. What are the 2 threats to thread-safety on the warehouse floor/heap?
 *(Alternative phrasing: "What are the 2 primary concurrency threats / types of race conditions when sharing objects on the Heap?")*
