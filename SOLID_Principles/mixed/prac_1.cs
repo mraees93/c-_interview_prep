@@ -47,53 +47,58 @@
 // }
 
 
+using System;
+
 public class PublicationPayload
 {
     public string VolumeId { get; set; } = string.Empty;
     public string RawText { get; set; } = string.Empty;
 }
 
-public interface ILocalDiskWriter
+public class LocalDiskWriter : IStorageHandler
+{
+    public void SaveToStorage(string id, string text)
+    {
+        Console.WriteLine($"[DISK WRITE] Volume {id} committed to local storage.");
+    }
+}
+public interface IStorageHandler
 {
     void SaveToStorage(string id, string text);
 }
-
-public abstract class Publication
+public interface IPublicationHandler
 {
-    public abstract void FinalisePublication(PublicationPayload payload);
+    string FinalisePublication(PublicationPayload payload);
 }
-
-class StatuteBook : Publication
+public class StatuteBook : IPublicationHandler
 {
-    public override void FinalisePublication(PublicationPayload payload)
+    public string FinalisePublication(PublicationPayload payload)
     {
-        payload.RawText = $"[OFFICIAL GOVERNMENT GAZETTE]\n{payload.RawText}";
+        return $"[OFFICIAL GOVERNMENT GAZETTE]\n{payload.RawText}";
     }
 }
-
-class LawJournal : Publication
+public class LawJournal : IPublicationHandler
 {
-    public override void FinalisePublication(PublicationPayload payload)
+    public string FinalisePublication(PublicationPayload payload)
     {
-        payload.RawText = $"[PEER REVIEWED JOURNAL]\n{payload.RawText}";
+        return $"[PEER REVIEWED JOURNAL]\n{payload.RawText}";
     }
 }
-
 public class PublicationEngine
 {
-    private readonly ILocalDiskWriter _diskWriter;
+    private readonly IStorageHandler _storageHandler;
 
-    public PublicationEngine(ILocalDiskWriter diskWriter)
+    public PublicationEngine(IStorageHandler storageHandler)
     {
-        _diskWriter = diskWriter;
+        _storageHandler = storageHandler;
     }
 
-    public void CompletePublication(PublicationPayload payload, Publication publication)
+    public void ProcessPublication(PublicationPayload payload, IPublicationHandler publicationHandler)
     {
         Console.WriteLine($"Initiating publication sequence for Volume: {payload.VolumeId}...");
 
-        publication.FinalisePublication(payload);
+        string formattedText = publicationHandler.FinalisePublication(payload);
 
-        _diskWriter.SaveToStorage(payload.VolumeId, payload.RawText);
+        _storageHandler.SaveToStorage(payload.VolumeId, formattedText);
     }
 }
