@@ -44,7 +44,7 @@ public class CaseDistributionEngine
         }
         else if (allocationModel == "LiveChamberFeed")
         {
-            throw new NotSupportedException("Live chamber feeds are strictly ephemeral data streams; writing to network shares is blocked!");
+            throw new NotSupportedException("Live chamber feeds are strictly ephemeral data streams; writing to network shares is blocked!"); LSP VIOLATION: forcing to fit with error, breaking promise of parent
         }
 
         string clusterPath = $"//legal-share/verdicts/{payload.CaseId}_Export.txt";

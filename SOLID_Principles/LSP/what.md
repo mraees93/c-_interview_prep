@@ -19,6 +19,9 @@ pro tip: Explain that these checks make code brittle. If you add a 10th subclass
 **The golden architectural rule behind fixing LSP violations:**
 
 If you find yourself writing if (obj is SubclassA) in your main logic, you are likely violating LSP. The calling code should be "blind" to which specific subclass it is using. 
+
+**IMPORTANT:** One-Sentence Summary for the Interviewer:
+"LSP is violated whenever a subclass changes the expected behavior of the parent, forcing the calling code to know exactly which concrete implementation it is dealing with."
 When a child class cannot fulfill every behavioral expectation (preconditions, postconditions, and side effects) of its parent, you do not force it to fit with if checks, early returns, or NotSupportedException. Instead, you extract a separate parent abstraction (a new interface or base class) tailored to that child's true behavior so that every child is a 100% honest substitute for its parent.
 
 
